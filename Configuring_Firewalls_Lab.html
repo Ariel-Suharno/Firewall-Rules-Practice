@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Security+ PBQ: Pro Edition</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef;
+      padding: 20px;
+    }
+    svg {
+      display: block;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+    }
+    .question-box {
+      background: #fff;
+      border: 2px solid #333;
+      padding: 15px;
+      margin: 20px auto;
+      width: fit-content;
+      border-radius: 10px;
+    }
+    .firewall {
+      background: #fff;
+      border: 2px solid #888;
+      padding: 15px;
+      margin: 10px auto;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 900px;
+      display: none;
+    }
+    .firewall h3 {
+      margin-top: 0;
+    }
+    .rule-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+    select, button {
+      padding: 5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px;
+      text-align: center;
+    }
+    .firewall-toggle {
+      background: #446;
+      color: white;
+      padding: 8px 12px;
+      margin: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .check-btn {
+      margin-top: 20px;
+      display: block;
+      padding: 10px 20px;
+      font-weight: bold;
+      background: green;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #feedback {
+      font-weight: bold;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .animated-line {
+      stroke: #888;
+      stroke-width: 2;
+      stroke-dasharray: 5;
+      animation: dashmove 2s linear infinite;
+      marker-end: url(#arrow);
+    }
+
+    @keyframes dashmove {
+      to {
+        stroke-dashoffset: -10;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h1>CompTIA Security+ PBQ: Pro Edition</h1>
+
+<div class="question-box">
+  <strong>Scenario:</strong> <span id="scenarioText"></span>
+</div>
+
+<!-- SVG Device Icon -->
+<svg style="display: none;">
+  <symbol id="device-icon" viewBox="0 0 64 64">
+    <rect x="8" y="10" width="48" height="36" fill="#fff" stroke="#333" stroke-width="2"/>
+    <rect x="24" y="50" width="16" height="4" fill="#333"/>
+    <rect x="20" y="54" width="24" height="4" fill="#666"/>
+  </symbol>
+</svg>
+
+<!-- SVG Diagram -->
+<svg width="1000" height="550">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="10" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#888" />
+    </marker>
+  </defs>
+
+  <!-- Central Hub -->
+  <circle cx="500" cy="275" r="20" fill="#ccc" stroke="#333" stroke-width="2"/>
+  <text x="500" y="280" text-anchor="middle" font-size="12" font-weight="bold">HUB</text>
+
+  <!-- Firewall to hub animated lines -->
+  <line class="animated-line" x1="225" y1="100" x2="500" y2="275"/>
+  <line class="animated-line" x1="765" y1="100" x2="500" y2="275"/>
+  <line class="animated-line" x1="225" y1="350" x2="500" y2="275"/>
+  <line class="animated-line" x1="765" y1="350" x2="500" y2="275"/>
+
+  <!-- Subnet A -->
+  <g>
+    <rect x="50" y="50" width="150" height="100" fill="#cce5ff" stroke="#333"/>
+    <text x="125" y="45" text-anchor="middle" font-weight="bold">Subnet A</text>
+    <use href="#device-icon" x="60" y="60" width="40" height="40"/>
+    <text x="80" y="110" class="ip-label">10.0.1.1</text>
+    <use href="#device-icon" x="120" y="60" width="40" height="40"/>
+    <text x="140" y="110" class="ip-label">10.0.1.2</text>
+    <circle cx="225" cy="100" r="15" fill="red"/>
+    <text x="225" y="105" text-anchor="middle" fill="white" font-size="10">FW A</text>
+  </g>
+
+  <!-- Subnet B -->
+  <g>
+    <rect x="800" y="50" width="150" height="100" fill="#cce5ff" stroke="#333"/>
+    <text x="875" y="45" text-anchor="middle" font-weight="bold">Subnet B</text>
+    <use href="#device-icon" x="810" y="60" width="40" height="40"/>
+    <text x="830" y="110" class="ip-label">10.0.2.1</text>
+    <use href="#device-icon" x="870" y="60" width="40" height="40"/>
+    <text x="890" y="110" class="ip-label">10.0.2.2</text>
+    <circle cx="765" cy="100" r="15" fill="red"/>
+    <text x="765" y="105" text-anchor="middle" fill="white" font-size="10">FW B</text>
+  </g>
+
+  <!-- Subnet C -->
+  <g>
+    <rect x="50" y="300" width="150" height="100" fill="#cce5ff" stroke="#333"/>
+    <text x="125" y="295" text-anchor="middle" font-weight="bold">Subnet C</text>
+    <use href="#device-icon" x="60" y="310" width="40" height="40"/>
+    <text x="80" y="360" class="ip-label">10.0.3.1</text>
+    <use href="#device-icon" x="120" y="310" width="40" height="40"/>
+    <text x="140" y="360" class="ip-label">10.0.3.2</text>
+    <circle cx="225" cy="350" r="15" fill="red"/>
+    <text x="225" y="355" text-anchor="middle" fill="white" font-size="10">FW C</text>
+  </g>
+
+  <!-- Subnet D -->
+  <g>
+    <rect x="800" y="300" width="150" height="100" fill="#cce5ff" stroke="#333"/>
+    <text x="875" y="295" text-anchor="middle" font-weight="bold">Subnet D</text>
+    <use href="#device-icon" x="810" y="310" width="40" height="40"/>
+    <text x="830" y="360" class="ip-label">10.0.4.1</text>
+    <use href="#device-icon" x="870" y="310" width="40" height="40"/>
+    <text x="890" y="360" class="ip-label">10.0.4.2</text>
+    <circle cx="765" cy="350" r="15" fill="red"/>
+    <text x="765" y="355" text-anchor="middle" fill="white" font-size="10">FW D</text>
+  </g>
+</svg>
+
+<div style="text-align:center">
+  <button class="firewall-toggle" onclick="toggleFirewall('A')">Configure Firewall A</button>
+  <button class="firewall-toggle" onclick="toggleFirewall('B')">Configure Firewall B</button>
+  <button class="firewall-toggle" onclick="toggleFirewall('C')">Configure Firewall C</button>
+  <button class="firewall-toggle" onclick="toggleFirewall('D')">Configure Firewall D</button>
+</div>
+
+<div id="firewallA" class="firewall"></div>
+<div id="firewallB" class="firewall"></div>
+<div id="firewallC" class="firewall"></div>
+<div id="firewallD" class="firewall"></div>
+
+<div style="text-align:center">
+  <button class="check-btn" onclick="checkAnswer()">Check Answer</button>
+  <p id="feedback"></p>
+</div>
+
+<script>
+  const devices = {
+    A: ['10.0.1.1', '10.0.1.2'],
+    B: ['10.0.2.1', '10.0.2.2'],
+    C: ['10.0.3.1', '10.0.3.2'],
+    D: ['10.0.4.1', '10.0.4.2']
+  };
+
+  const allIPs = Object.values(devices).flat();
+  const ports = ['80', '443', '22', '53', 'Any'];
+  const protocols = ['TCP', 'UDP', 'ICMP'];
+  const actions = ['Allow', 'Deny'];
+
+  const questions = [
+    { from: '10.0.1.1', to: '10.0.2.2', proto: 'TCP', port: '80', desc: 'Allow HTTP traffic from 10.0.1.1 (Subnet A) to 10.0.2.2 (Subnet B)' },
+    { from: '10.0.2.1', to: '10.0.3.2', proto: 'TCP', port: '22', desc: 'Allow SSH traffic from 10.0.2.1 (Subnet B) to 10.0.3.2 (Subnet C)' },
+    { from: '10.0.3.1', to: '10.0.4.1', proto: 'UDP', port: '53', desc: 'Allow DNS traffic from 10.0.3.1 (Subnet C) to 10.0.4.1 (Subnet D)' },
+    { from: '10.0.4.2', to: '10.0.1.2', proto: 'TCP', port: '443', desc: 'Allow HTTPS traffic from 10.0.4.2 (Subnet D) to 10.0.1.2 (Subnet A)' }
+  ];
+
+  const selectedScenarios = questions.sort(() => 0.5 - Math.random()).slice(0, 2);
+  document.getElementById("scenarioText").textContent = selectedScenarios.map(q => q.desc).join(' AND ');
+
+  const ruleSets = { A: [], B: [], C: [], D: [] };
+
+  function createFirewallUI(subnet) {
+    const el = document.getElementById(`firewall${subnet}`);
+    el.innerHTML = `<h3>Firewall ${subnet}</h3>`;
+
+    const form = document.createElement('div');
+    form.className = 'rule-form';
+
+    const src = createSelect(allIPs, 'Source');
+    const dst = createSelect(allIPs, 'Destination');
+    const proto = createSelect(protocols, 'Protocol');
+    const port = createSelect(ports, 'Port');
+    const action = createSelect(actions, 'Action');
+    const addBtn = document.createElement('button');
+    addBtn.textContent = 'Add Rule';
+    addBtn.onclick = e => {
+      e.preventDefault();
+      const rule = {
+        src: src.value,
+        dst: dst.value,
+        proto: proto.value,
+        port: port.value,
+        action: action.value
+      };
+      ruleSets[subnet].push(rule);
+      renderRuleTable(subnet);
+    };
+
+    form.append(src, dst, proto, port, action, addBtn);
+    el.appendChild(form);
+
+    const table = document.createElement('table');
+    table.innerHTML = `<thead><tr><th>Source</th><th>Destination</th><th>Protocol</th><th>Port</th><th>Action</th></tr></thead><tbody></tbody>`;
+    el.appendChild(table);
+    renderRuleTable(subnet);
+  }
+
+  function renderRuleTable(subnet) {
+    const table = document.querySelector(`#firewall${subnet} table tbody`);
+    table.innerHTML = '';
+    ruleSets[subnet].forEach(rule => {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${rule.src}</td><td>${rule.dst}</td><td>${rule.proto}</td><td>${rule.port}</td><td>${rule.action}</td>`;
+      table.appendChild(row);
+    });
+  }
+
+  function createSelect(options, label) {
+    const sel = document.createElement('select');
+    sel.innerHTML = `<option disabled selected>Select ${label}</option>` +
+      options.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+    return sel;
+  }
+
+  function toggleFirewall(subnet) {
+    const fw = document.getElementById(`firewall${subnet}`);
+    if (!fw.innerHTML.trim()) createFirewallUI(subnet);
+    fw.style.display = fw.style.display === 'none' ? 'block' : 'none';
+  }
+
+function checkAnswer() {
+  const missing = [];
+
+  selectedScenarios.forEach(scenario => {
+    const neededRule = {
+      src: scenario.from,
+      dst: scenario.to,
+      proto: scenario.proto,
+      port: scenario.port,
+      action: 'Allow'
+    };
+
+    const srcSubnet = Object.entries(devices).find(([_, ips]) => ips.includes(scenario.from))?.[0];
+    const dstSubnet = Object.entries(devices).find(([_, ips]) => ips.includes(scenario.to))?.[0];
+    const neededFirewalls = [srcSubnet, dstSubnet];
+
+    neededFirewalls.forEach(subnet => {
+      const found = ruleSets[subnet]?.some(rule =>
+        rule.src === neededRule.src &&
+        rule.dst === neededRule.dst &&
+        rule.proto === neededRule.proto &&
+        rule.port === neededRule.port &&
+        rule.action === neededRule.action
+      );
+      if (!found) missing.push(`Firewall ${subnet} (for ${neededRule.src} → ${neededRule.dst})`);
+    });
+  });
+
+  const feedback = document.getElementById("feedback");
+  feedback.textContent = missing.length === 0
+    ? '✅ Correct! You configured all required firewalls.'
+    : `❌ Incomplete. Missing rule(s) on: ${missing.join(', ')}`;
+}
+</script>
+
+</body>
+</html>
