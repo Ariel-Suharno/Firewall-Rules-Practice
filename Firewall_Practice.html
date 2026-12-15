@@ -797,15 +797,19 @@
     };
 
     const allIPs = Object.values(devices).flat();
-    const ports = ['80', '443', '22', '53', 'Any'];
-    const protocols = ['TCP', 'UDP', 'ICMP'];
+    const ports = ['21', '22', '23', '80', '443', '53', 'Any'];
+    const protocols = ['TCP', 'UDP'];
     const actions = ['Allow', 'Deny'];
 
     const questions = [
-      { from: '10.0.1.1', to: '10.0.2.2', proto: 'TCP', port: '80', desc: 'Allow HTTP traffic from 10.0.1.1 (Subnet A) to 10.0.2.2 (Subnet B)' },
-      { from: '10.0.2.1', to: '10.0.3.2', proto: 'TCP', port: '22', desc: 'Allow SSH traffic from 10.0.2.1 (Subnet B) to 10.0.3.2 (Subnet C)' },
-      { from: '10.0.3.1', to: '10.0.4.1', proto: 'UDP', port: '53', desc: 'Allow DNS traffic from 10.0.3.1 (Subnet C) to 10.0.4.1 (Subnet D)' },
-      { from: '10.0.4.2', to: '10.0.1.2', proto: 'TCP', port: '443', desc: 'Allow HTTPS traffic from 10.0.4.2 (Subnet D) to 10.0.1.2 (Subnet A)' }
+      { from: '10.0.1.1', to: '10.0.2.2', proto: 'TCP', port: '80', action: 'Allow', desc: 'Allow HTTP traffic from 10.0.1.1 (Subnet A) to 10.0.2.2 (Subnet B)' },
+      { from: '10.0.2.1', to: '10.0.3.2', proto: 'TCP', port: '22', action: 'Allow', desc: 'Allow SSH traffic from 10.0.2.1 (Subnet B) to 10.0.3.2 (Subnet C)' },
+      { from: '10.0.3.1', to: '10.0.4.1', proto: 'UDP', port: '53', action: 'Allow', desc: 'Allow DNS traffic from 10.0.3.1 (Subnet C) to 10.0.4.1 (Subnet D)' },
+      { from: '10.0.4.2', to: '10.0.1.2', proto: 'TCP', port: '443', action: 'Allow', desc: 'Allow HTTPS traffic from 10.0.4.2 (Subnet D) to 10.0.1.2 (Subnet A)' },
+      { from: '10.0.1.2', to: '10.0.4.1', proto: 'TCP', port: '23', action: 'Deny', desc: 'Deny insecure Telnet traffic from 10.0.1.2 (Subnet A) to 10.0.4.1 (Subnet D)' },
+      { from: '10.0.4.2', to: '10.0.2.1', proto: 'TCP', port: '21', action: 'Deny', desc: 'Deny FTP traffic from 10.0.4.2 (Subnet D) to 10.0.2.1 (Subnet B)' },
+      { from: '10.0.3.2', to: '10.0.1.1', proto: 'TCP', port: '22', action: 'Deny', desc: 'Deny unauthorized SSH traffic from 10.0.3.2 (Subnet C) to 10.0.1.1 (Subnet A)' },
+      { from: '10.0.2.2', to: '10.0.4.2', proto: 'UDP', port: '53', action: 'Deny', desc: 'Deny DNS traffic from 10.0.2.2 (Subnet B) to 10.0.4.2 (Subnet D)' }
     ];
 
     const ruleSets = { A: [], B: [], C: [], D: [] };
@@ -1018,7 +1022,7 @@
           dst: scenario.to,
           proto: scenario.proto,
           port: scenario.port,
-          action: 'Allow'
+          action: scenario.action
         };
 
         const srcSubnet = Object.entries(devices).find(([, ips]) => ips.includes(scenario.from))?.[0];
@@ -1033,7 +1037,7 @@
             rule.action === neededRule.action
           );
           if (!found) {
-            missing.push(`Firewall ${subnet} for ${neededRule.src} → ${neededRule.dst}`);
+            missing.push(`Firewall ${subnet}: ${neededRule.action} ${neededRule.proto} port ${neededRule.port} from ${neededRule.src} to ${neededRule.dst}`);
           }
         });
       });

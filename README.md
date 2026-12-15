@@ -26,10 +26,11 @@ Then open [http://localhost:8000](http://localhost:8000). Leave the terminal run
 
 ## Lab basics
 
-- Each scenario presents two traffic requests, such as allowing HTTP, SSH, DNS, or HTTPS between hosts on the four subnets.
+- Each scenario presents two traffic requests. Some require allowing traffic; others require denying it, including Telnet, FTP, SSH, or DNS examples.
 - Choose a firewall (A–D) from the configuration panel or click its node on the network map.
 - Build a rule by selecting its source IP, destination IP, protocol, port, and action, then click **Add Rule**.
-- For each requested connection, add the matching **Allow** rule to both the source subnet's and destination subnet's firewalls.
+- Match the scenario's requested action (**Allow** or **Deny**) and add the rule to both the source subnet's and destination subnet's firewalls.
+- The protocol field is part of the rule match: for example, the lab distinguishes TCP web/SSH traffic from UDP DNS traffic. Choosing the right port with the wrong protocol will not satisfy the scenario.
 - Click a firewall node to review its active rules. Use **Edit** to load a rule into the form and update it, **Delete** to remove it, or **Copy** to copy it for reuse.
 - To paste a copied rule, select the destination firewall and click **Paste copied rule** in the configuration panel. You can paste the same copied rule more than once.
 - Click **Submit Answer** to check your configuration. An incomplete result lets you return to the current lab or start a different scenario. A correct result offers the next scenario.
