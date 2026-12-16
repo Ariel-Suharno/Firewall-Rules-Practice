@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firewall Configuration Lab</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --paper: #ffffff;
+      --canvas: #eef1f4;
+      --line: #d4d8de;
+      --muted: #687181;
+      --accent: #cf2e3f;
+      --accent-dark: #9f1f2d;
+      --green: #16845b;
+      --network: #7a8798;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    .shell {
+      min-height: 100vh;
+      padding: 22px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--paper);
+    }
+
+    .brand-mark::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    .scenario {
+      min-height: 118px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 14px;
+      padding: 22px 26px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      align-items: center;
+      box-shadow: 0 10px 30px rgba(17, 24, 39, 0.12);
+    }
+
+    .scenario-label {
+      align-self: start;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      color: #adb5c2;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .scenario-label strong {
+      color: var(--paper);
+      font-size: 26px;
+      letter-spacing: -0.03em;
+      text-transform: none;
+    }
+
+    #scenarioText {
+      max-width: 900px;
+      font-size: clamp(16px, 1.7vw, 21px);
+      line-height: 1.5;
+      font-weight: 650;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) 2fr;
+      gap: 16px;
+      min-height: calc(100vh - 210px);
+    }
+
+    .config-panel,
+    .map-panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.06);
+    }
+
+    .config-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      min-height: 74px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-header span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .rule-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    select {
+      width: 100%;
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--ink);
+      padding: 0 38px 0 12px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    select:focus {
+      outline: 3px solid rgba(207, 46, 63, 0.12);
+      border-color: var(--accent);
+    }
+
+    .config-spacer { flex: 1; }
+
+    .submit-wrap {
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 50px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+
+    .submit-btn:hover {
+      background: var(--accent-dark);
+      transform: translateY(-1px);
+    }
+
+    .paste-btn {
+      width: 100%;
+      height: 42px;
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .paste-btn:disabled {
+      color: #9299a4;
+      background: #f3f4f6;
+      cursor: not-allowed;
+    }
+
+    .copy-status {
+      min-height: 16px;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .map-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 560px;
+    }
+
+    .map-heading {
+      height: 74px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .map-heading h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .network-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 430px;
+      background:
+        radial-gradient(circle at 1px 1px, #dfe3e8 1px, transparent 0) 0 0 / 22px 22px,
+        #fbfbfc;
+    }
+
+    #networkMap {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .subnet-box {
+      fill: var(--paper);
+      stroke: var(--line);
+      stroke-width: 2;
+    }
+
+    .subnet-label {
+      fill: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .host-box {
+      fill: #f4f5f7;
+      stroke: #bcc3cd;
+      stroke-width: 1.5;
+    }
+
+    .host-screen {
+      fill: white;
+      stroke: #343b46;
+      stroke-width: 1.5;
+    }
+
+    .host-ip {
+      fill: #596272;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .network-line {
+      stroke: var(--network);
+      stroke-width: 2;
+      stroke-dasharray: 7 7;
+    }
+
+    .network-line.flow {
+      animation: dash 1.2s linear infinite;
+    }
+
+    @keyframes dash {
+      to { stroke-dashoffset: -14; }
+    }
+
+    .hub {
+      fill: var(--ink);
+      stroke: var(--paper);
+      stroke-width: 5;
+    }
+
+    .hub-label {
+      fill: white;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .firewall-node {
+      cursor: pointer;
+    }
+
+    .firewall-node .firewall-ring {
+      fill: var(--ink);
+      stroke: white;
+      stroke-width: 4;
+      transition: 0.16s ease;
+    }
+
+    .firewall-node:hover .firewall-ring,
+    .firewall-node.active .firewall-ring {
+      fill: var(--accent);
+      transform: scale(1.08);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .firewall-node text {
+      fill: white;
+      font-size: 11px;
+      font-weight: 900;
+      pointer-events: none;
+    }
+
+    .rules-drawer {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      width: min(440px, calc(100% - 32px));
+      max-height: 230px;
+      background: rgba(17, 24, 39, 0.96);
+      color: white;
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 12px 34px rgba(17, 24, 39, 0.24);
+      transform: translateY(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.18s ease;
+      overflow: auto;
+    }
+
+    .rules-drawer.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .drawer-title h3 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .close-drawer {
+      border: 0;
+      background: transparent;
+      color: #c7cdd6;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .rule-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 58px 38px 48px 116px;
+      gap: 6px;
+      align-items: center;
+      border-top: 1px solid #39404c;
+      padding: 9px 0;
+      font-size: 11px;
+    }
+
+    .rule-row > div {
+      overflow-wrap: anywhere;
+    }
+
+    .rule-row strong {
+      color: #aeb6c3;
+      display: block;
+      font-size: 9px;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .delete-rule {
+      height: 28px;
+      border: 1px solid #687282;
+      border-radius: 5px;
+      background: transparent;
+      color: white;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .rule-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .edit-rule,
+    .delete-rule,
+    .copy-rule {
+      padding: 0 5px;
+      font-size: 10px;
+    }
+
+    .edit-rule {
+      height: 28px;
+      border: 1px solid #687282;
+      border-radius: 5px;
+      background: transparent;
+      color: white;
+      cursor: pointer;
+    }
+
+    .copy-rule {
+      height: 28px;
+      border: 1px solid #687282;
+      border-radius: 5px;
+      background: transparent;
+      color: white;
+      cursor: pointer;
+    }
+
+    .edit-rule:hover,
+    .copy-rule:hover,
+    .delete-rule:hover {
+      border-color: #ff8793;
+      color: #ff8793;
+    }
+
+    .empty-rules {
+      border-top: 1px solid #39404c;
+      padding: 16px 0 4px;
+      color: #aeb6c3;
+      font-size: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      background: rgba(17, 24, 39, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.18s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      width: min(520px, calc(100% - 32px));
+      background: white;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+    }
+
+    .modal-result {
+      height: 8px;
+      background: var(--accent);
+    }
+
+    .modal-result.success { background: var(--green); }
+
+    .modal-body { padding: 26px; }
+
+    .modal-eyebrow {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .modal h2 {
+      margin: 7px 0 12px;
+      font-size: 28px;
+      letter-spacing: -0.03em;
+    }
+
+    #feedback {
+      margin: 0;
+      color: #596272;
+      line-height: 1.55;
+    }
+
+    #answerDetails {
+      margin-top: 16px;
+      color: #596272;
+    }
+
+    #answerDetails summary {
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #answerDetails p {
+      margin: 10px 0 0;
+      line-height: 1.55;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding: 16px 26px;
+      border-top: 1px solid var(--line);
+    }
+
+    #modalActions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-action {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: white;
+      color: var(--ink);
+      padding: 0 18px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-action.primary {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: white;
+    }
+
+    @media (max-width: 900px) {
+      .shell { padding: 12px; }
+      .scenario { grid-template-columns: 110px 1fr; }
+      .workspace { grid-template-columns: 300px 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      .scenario { grid-template-columns: 1fr; gap: 12px; }
+      .scenario-label { flex-direction: row; align-items: baseline; }
+      .workspace { grid-template-columns: 1fr; }
+      .config-panel { min-height: 460px; }
+      .map-panel { min-height: 500px; }
+      .rule-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .rule-actions { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        Firewall Operations Lab
+      </div>
+    </header>
+
+    <section class="scenario" aria-labelledby="scenario-heading">
+      <div class="scenario-label" id="scenario-heading">
+        Scenario
+        <strong>01</strong>
+      </div>
+      <div id="scenarioText"></div>
+    </section>
+
+    <div class="workspace">
+      <aside class="config-panel">
+        <div class="panel-header">
+          <h2>Rule Configuration</h2>
+          <span id="selectedFirewall">Select a firewall</span>
+        </div>
+        <div class="rule-form">
+          <div class="field">
+            <label for="firewallSelect">Firewall</label>
+            <select id="firewallSelect">
+              <option value="" disabled selected>Select firewall</option>
+              <option value="A">Firewall A</option>
+              <option value="B">Firewall B</option>
+              <option value="C">Firewall C</option>
+              <option value="D">Firewall D</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sourceSelect">Source</label>
+            <select id="sourceSelect"></select>
+          </div>
+          <div class="field">
+            <label for="destinationSelect">Destination</label>
+            <select id="destinationSelect"></select>
+          </div>
+          <div class="field">
+            <label for="protocolSelect">Protocol</label>
+            <select id="protocolSelect"></select>
+          </div>
+          <div class="field">
+            <label for="portSelect">Port</label>
+            <select id="portSelect"></select>
+          </div>
+          <div class="field">
+            <label for="actionSelect">Action</label>
+            <select id="actionSelect"></select>
+          </div>
+        </div>
+        <div class="config-spacer"></div>
+        <div class="submit-wrap">
+          <button class="submit-btn" id="submitRule">Add Rule</button>
+          <button class="paste-btn" id="pasteRule" disabled>Paste copied rule</button>
+          <div class="copy-status" id="copyStatus" aria-live="polite">Copy a rule to paste it to another firewall.</div>
+        </div>
+      </aside>
+
+      <section class="map-panel">
+        <div class="map-heading">
+          <h2>Network Topology</h2>
+          <div class="legend"><span class="legend-dot"></span>Firewall node</div>
+        </div>
+        <div class="network-wrap">
+          <svg id="networkMap" viewBox="0 0 800 520" role="img" aria-label="Network diagram">
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L0,8 L8,4 z" fill="#7a8798"></path>
+              </marker>
+            </defs>
+
+            <line class="network-line flow" x1="205" y1="125" x2="400" y2="260" marker-end="url(#arrow)"/>
+            <line class="network-line flow" x1="595" y1="125" x2="400" y2="260" marker-end="url(#arrow)"/>
+            <line class="network-line flow" x1="205" y1="395" x2="400" y2="260" marker-end="url(#arrow)"/>
+            <line class="network-line flow" x1="595" y1="395" x2="400" y2="260" marker-end="url(#arrow)"/>
+
+            <g aria-label="Subnet A">
+              <rect class="subnet-box" x="38" y="70" width="168" height="110" rx="8"/>
+              <text class="subnet-label" x="58" y="94">SUBNET A</text>
+              <g transform="translate(58,108)">
+                <rect class="host-box" x="0" y="0" width="52" height="52" rx="6"/>
+                <rect class="host-screen" x="10" y="8" width="32" height="21" rx="2"/>
+                <text class="host-ip" x="26" y="43" text-anchor="middle">10.0.1.1</text>
+              </g>
+              <g transform="translate(134,108)">
+                <rect class="host-box" x="0" y="0" width="52" height="52" rx="6"/>
+                <rect class="host-screen" x="10" y="8" width="32" height="21" rx="2"/>
+                <text class="host-ip" x="26" y="43" text-anchor="middle">10.0.1.2</text>
+              </g>
+            </g>
+
+            <g aria-label="Subnet B">
+              <rect class="subnet-box" x="594" y="70" width="168" height="110" rx="8"/>
+              <text class="subnet-label" x="614" y="94">SUBNET B</text>
+              <g transform="translate(614,108)">
+                <rect class="host-box" x="0" y="0" width="52" height="52" rx="6"/>
+                <rect class="host-screen" x="10" y="8" width="32" height="21" rx="2"/>
+                <text class="host-ip" x="26" y="43" text-anchor="middle">10.0.2.1</text>
+              </g>
+              <g transform="translate(690,108)">
+                <rect class="host-box" x="0" y="0" width="52" height="52" rx="6"/>
+                <rect class="host-screen" x="10" y="8" width="32" height="21" rx="2"/>
+                <text class="host-ip" x="26" y="43" text-anchor="middle">10.0.2.2</text>
+              </g>
+            </g>
+
+            <g aria-label="Subnet C">
+              <rect class="subnet-box" x="38" y="340" width="168" height="110" rx="8"/>
+              <text class="subnet-label" x="58" y="364">SUBNET C</text>
+              <g transform="translate(58,378)">
+                <rect class="host-box" x="0" y="0" width="52" height="52" rx="6"/>
+                <rect class="host-screen" x="10" y="8" width="32" height="21" rx="2"/>
+                <text class="host-ip" x="26" y="43" text-anchor="middle">10.0.3.1</text>
+              </g>
+              <g transform="translate(134,378)">
+                <rect class="host-box" x="0" y="0" width="52" height="52" rx="6"/>
+                <rect class="host-screen" x="10" y="8" width="32" height="21" rx="2"/>
+                <text class="host-ip" x="26" y="43" text-anchor="middle">10.0.3.2</text>
+              </g>
+            </g>
+
+            <g aria-label="Subnet D">
+              <rect class="subnet-box" x="594" y="340" width="168" height="110" rx="8"/>
+              <text class="subnet-label" x="614" y="364">SUBNET D</text>
+              <g transform="translate(614,378)">
+                <rect class="host-box" x="0" y="0" width="52" height="52" rx="6"/>
+                <rect class="host-screen" x="10" y="8" width="32" height="21" rx="2"/>
+                <text class="host-ip" x="26" y="43" text-anchor="middle">10.0.4.1</text>
+              </g>
+              <g transform="translate(690,378)">
+                <rect class="host-box" x="0" y="0" width="52" height="52" rx="6"/>
+                <rect class="host-screen" x="10" y="8" width="32" height="21" rx="2"/>
+                <text class="host-ip" x="26" y="43" text-anchor="middle">10.0.4.2</text>
+              </g>
+            </g>
+
+            <circle class="hub" cx="400" cy="260" r="38"/>
+            <text class="hub-label" x="400" y="264" text-anchor="middle">HUB</text>
+
+            <g class="firewall-node" data-firewall="A" tabindex="0" role="button" aria-label="Firewall A">
+              <circle class="firewall-ring" cx="205" cy="125" r="24"/>
+              <text x="205" y="129" text-anchor="middle">FW A</text>
+            </g>
+            <g class="firewall-node" data-firewall="B" tabindex="0" role="button" aria-label="Firewall B">
+              <circle class="firewall-ring" cx="595" cy="125" r="24"/>
+              <text x="595" y="129" text-anchor="middle">FW B</text>
+            </g>
+            <g class="firewall-node" data-firewall="C" tabindex="0" role="button" aria-label="Firewall C">
+              <circle class="firewall-ring" cx="205" cy="395" r="24"/>
+              <text x="205" y="399" text-anchor="middle">FW C</text>
+            </g>
+            <g class="firewall-node" data-firewall="D" tabindex="0" role="button" aria-label="Firewall D">
+              <circle class="firewall-ring" cx="595" cy="395" r="24"/>
+              <text x="595" y="399" text-anchor="middle">FW D</text>
+            </g>
+          </svg>
+
+          <aside class="rules-drawer" id="rulesDrawer" aria-live="polite">
+            <div class="drawer-title">
+              <h3 id="drawerTitle">Firewall A Rules</h3>
+              <button class="close-drawer" id="closeDrawer" aria-label="Close rules">&times;</button>
+            </div>
+            <div id="drawerRules"></div>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-result" id="modalResult"></div>
+      <div class="modal-body">
+        <div class="modal-eyebrow">Submission Results</div>
+        <h2 id="modalTitle">Result</h2>
+        <p id="feedback"></p>
+        <details id="answerDetails">
+          <summary>Show answer details</summary>
+          <p id="answerDetailsText"></p>
+        </details>
+      </div>
+      <div class="modal-actions">
+        <div id="modalActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const devices = {
+      A: ['10.0.1.1', '10.0.1.2'],
+      B: ['10.0.2.1', '10.0.2.2'],
+      C: ['10.0.3.1', '10.0.3.2'],
+      D: ['10.0.4.1', '10.0.4.2']
+    };
+
+    const allIPs = Object.values(devices).flat();
+    const ports = ['21', '22', '23', '80', '443', '53', 'Any'];
+    const protocols = ['TCP', 'UDP'];
+    const actions = ['Allow', 'Deny'];
+
+    const questions = [
+      { from: '10.0.1.1', to: '10.0.2.2', proto: 'TCP', port: '80', action: 'Allow', desc: 'Allow HTTP traffic from 10.0.1.1 (Subnet A) to 10.0.2.2 (Subnet B)' },
+      { from: '10.0.2.1', to: '10.0.3.2', proto: 'TCP', port: '22', action: 'Allow', desc: 'Allow SSH traffic from 10.0.2.1 (Subnet B) to 10.0.3.2 (Subnet C)' },
+      { from: '10.0.3.1', to: '10.0.4.1', proto: 'UDP', port: '53', action: 'Allow', desc: 'Allow DNS traffic from 10.0.3.1 (Subnet C) to 10.0.4.1 (Subnet D)' },
+      { from: '10.0.4.2', to: '10.0.1.2', proto: 'TCP', port: '443', action: 'Allow', desc: 'Allow HTTPS traffic from 10.0.4.2 (Subnet D) to 10.0.1.2 (Subnet A)' },
+      { from: '10.0.1.2', to: '10.0.4.1', proto: 'TCP', port: '23', action: 'Deny', desc: 'Deny insecure Telnet traffic from 10.0.1.2 (Subnet A) to 10.0.4.1 (Subnet D)' },
+      { from: '10.0.4.2', to: '10.0.2.1', proto: 'TCP', port: '21', action: 'Deny', desc: 'Deny FTP traffic from 10.0.4.2 (Subnet D) to 10.0.2.1 (Subnet B)' },
+      { from: '10.0.3.2', to: '10.0.1.1', proto: 'TCP', port: '22', action: 'Deny', desc: 'Deny unauthorized SSH traffic from 10.0.3.2 (Subnet C) to 10.0.1.1 (Subnet A)' },
+      { from: '10.0.2.2', to: '10.0.4.2', proto: 'UDP', port: '53', action: 'Deny', desc: 'Deny DNS traffic from 10.0.2.2 (Subnet B) to 10.0.4.2 (Subnet D)' }
+    ];
+
+    const ruleSets = { A: [], B: [], C: [], D: [] };
+    let selectedScenarios = [];
+    let activeFirewall = null;
+    let editingRuleIndex = null;
+    let copiedRule = null;
+    let scenarioNumber = 1;
+
+    function populateSelect(id, options, label) {
+      const select = document.getElementById(id);
+      select.innerHTML = `<option value="" disabled selected>Select ${label}</option>` +
+        options.map(option => `<option value="${option}">${option}</option>`).join('');
+    }
+
+    populateSelect('sourceSelect', allIPs, 'source');
+    populateSelect('destinationSelect', allIPs, 'destination');
+    populateSelect('protocolSelect', protocols, 'protocol');
+    populateSelect('portSelect', ports, 'port');
+    populateSelect('actionSelect', actions, 'action');
+    setScenario(chooseScenarios());
+
+    document.getElementById('firewallSelect').addEventListener('change', event => {
+      selectFirewall(event.target.value);
+    });
+
+    document.getElementById('submitRule').addEventListener('click', () => {
+      const subnet = document.getElementById('firewallSelect').value;
+      const src = document.getElementById('sourceSelect').value;
+      const dst = document.getElementById('destinationSelect').value;
+      const proto = document.getElementById('protocolSelect').value;
+      const port = document.getElementById('portSelect').value;
+      const action = document.getElementById('actionSelect').value;
+
+      if (!subnet || !src || !dst || !proto || !port || !action) {
+        openModal(false, 'Incomplete rule', 'Select a firewall and all rule fields before adding the rule.');
+        return;
+      }
+
+      const rule = { src, dst, proto, port, action };
+      if (editingRuleIndex === null) {
+        ruleSets[subnet].push(rule);
+      } else {
+        ruleSets[subnet][editingRuleIndex] = rule;
+      }
+
+      editingRuleIndex = null;
+      document.getElementById('submitRule').textContent = 'Add Rule';
+      resetRuleSelections();
+      selectFirewall(subnet);
+    });
+
+    document.getElementById('pasteRule').addEventListener('click', () => {
+      const subnet = document.getElementById('firewallSelect').value;
+      if (!copiedRule) return;
+      if (!subnet) {
+        openModal(false, 'Select a firewall', 'Choose the firewall where you want to paste this rule.');
+        return;
+      }
+
+      cancelRuleEdit();
+      ruleSets[subnet].push({ ...copiedRule });
+      resetRuleSelections();
+      selectFirewall(subnet);
+      document.getElementById('copyStatus').textContent = `Rule pasted to Firewall ${subnet}. You can paste it again.`;
+    });
+
+    function selectFirewall(subnet) {
+      if (activeFirewall && activeFirewall !== subnet) {
+        cancelRuleEdit();
+        resetRuleSelections();
+      }
+      activeFirewall = subnet;
+      document.getElementById('firewallSelect').value = subnet;
+      document.getElementById('selectedFirewall').textContent = `Firewall ${subnet} selected`;
+
+      document.querySelectorAll('.firewall-node').forEach(node => {
+        node.classList.toggle('active', node.dataset.firewall === subnet);
+      });
+
+      renderRules(subnet);
+    }
+
+    function resetRuleSelections() {
+      ['sourceSelect', 'destinationSelect', 'protocolSelect', 'portSelect', 'actionSelect']
+        .forEach(id => { document.getElementById(id).selectedIndex = 0; });
+    }
+
+    function cancelRuleEdit() {
+      editingRuleIndex = null;
+      document.getElementById('submitRule').textContent = 'Add Rule';
+      resetRuleSelections();
+    }
+
+    function renderRules(subnet) {
+      document.getElementById('rulesDrawer').classList.add('open');
+      document.getElementById('drawerTitle').textContent = `Firewall ${subnet} Rules`;
+      const container = document.getElementById('drawerRules');
+
+      if (ruleSets[subnet].length === 0) {
+        container.innerHTML = '<div class="empty-rules">No active rules configured.</div>';
+        return;
+      }
+
+      container.innerHTML = ruleSets[subnet].map((rule, index) => `
+        <div class="rule-row">
+          <div><strong>Source</strong>${rule.src}</div>
+          <div><strong>Destination</strong>${rule.dst}</div>
+          <div><strong>Protocol</strong>${rule.proto}</div>
+          <div><strong>Port</strong>${rule.port}</div>
+          <div><strong>Action</strong>${rule.action}</div>
+          <div class="rule-actions">
+            <button class="edit-rule" data-index="${index}" title="Edit rule">Edit</button>
+            <button class="copy-rule" data-index="${index}" title="Copy rule">Copy</button>
+            <button class="delete-rule" data-index="${index}" title="Delete rule">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.copy-rule').forEach(button => {
+        button.addEventListener('click', () => {
+          copiedRule = { ...ruleSets[subnet][Number(button.dataset.index)] };
+          document.getElementById('pasteRule').disabled = false;
+          document.getElementById('copyStatus').textContent =
+            `Copied ${copiedRule.proto}/${copiedRule.port} ${copiedRule.action}: ${copiedRule.src} → ${copiedRule.dst}. Select a firewall and paste.`;
+        });
+      });
+
+      container.querySelectorAll('.edit-rule').forEach(button => {
+        button.addEventListener('click', () => {
+          const index = Number(button.dataset.index);
+          const rule = ruleSets[subnet][index];
+          document.getElementById('sourceSelect').value = rule.src;
+          document.getElementById('destinationSelect').value = rule.dst;
+          document.getElementById('protocolSelect').value = rule.proto;
+          document.getElementById('portSelect').value = rule.port;
+          document.getElementById('actionSelect').value = rule.action;
+          editingRuleIndex = index;
+          document.getElementById('submitRule').textContent = 'Update Rule';
+          document.getElementById('sourceSelect').focus();
+        });
+      });
+
+      container.querySelectorAll('.delete-rule').forEach(button => {
+        button.addEventListener('click', () => {
+          const index = Number(button.dataset.index);
+          ruleSets[subnet].splice(index, 1);
+          if (editingRuleIndex === index) {
+            cancelRuleEdit();
+          } else if (editingRuleIndex !== null && editingRuleIndex > index) {
+            editingRuleIndex--;
+          }
+          renderRules(subnet);
+        });
+      });
+    }
+
+    document.querySelectorAll('.firewall-node').forEach(node => {
+      const activate = () => selectFirewall(node.dataset.firewall);
+      node.addEventListener('click', activate);
+      node.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          activate();
+        }
+      });
+    });
+
+    document.getElementById('closeDrawer').addEventListener('click', () => {
+      document.getElementById('rulesDrawer').classList.remove('open');
+      document.querySelectorAll('.firewall-node').forEach(node => node.classList.remove('active'));
+    });
+
+    function openModal(success, title, message, actions = [{ label: 'Close' }]) {
+      document.getElementById('modalTitle').textContent = title;
+      const feedback = document.getElementById('feedback');
+      const answerDetails = document.getElementById('answerDetails');
+      feedback.textContent = success ? message : 'Your configuration does not match the expected rules.';
+      document.getElementById('answerDetailsText').textContent = success ? '' : message;
+      answerDetails.hidden = success;
+      answerDetails.open = false;
+      document.getElementById('modalResult').className =
+        'modal-result' + (success ? ' success' : '');
+      const modalActions = document.getElementById('modalActions');
+      modalActions.innerHTML = '';
+      actions.forEach(({ label, action, primary }) => {
+        const button = document.createElement('button');
+        button.className = `modal-action${primary ? ' primary' : ''}`;
+        button.textContent = label;
+        button.addEventListener('click', () => {
+          document.getElementById('resultModal').classList.remove('open');
+          if (action) action();
+        });
+        modalActions.appendChild(button);
+      });
+      document.getElementById('resultModal').classList.add('open');
+    }
+
+    document.getElementById('submitRule').textContent = 'Add Rule';
+    const submitWrap = document.querySelector('.submit-wrap');
+    const checkButton = document.createElement('button');
+    checkButton.className = 'submit-btn';
+    checkButton.style.marginTop = '8px';
+    checkButton.style.background = '#111827';
+    checkButton.textContent = 'Submit Answer';
+    checkButton.addEventListener('click', checkAnswer);
+    submitWrap.appendChild(checkButton);
+
+    function checkAnswer() {
+      const missing = [];
+      const unexpected = [];
+      const duplicates = [];
+      const neededRulesBySubnet = { A: [], B: [], C: [], D: [] };
+      const ruleKey = rule =>
+        `${rule.src}|${rule.dst}|${rule.proto}|${rule.port}|${rule.action}`;
+
+      selectedScenarios.forEach(scenario => {
+        const neededRule = {
+          src: scenario.from,
+          dst: scenario.to,
+          proto: scenario.proto,
+          port: scenario.port,
+          action: scenario.action
+        };
+
+        const srcSubnet = Object.entries(devices).find(([, ips]) => ips.includes(scenario.from))?.[0];
+        const dstSubnet = Object.entries(devices).find(([, ips]) => ips.includes(scenario.to))?.[0];
+
+        [srcSubnet, dstSubnet].forEach(subnet => {
+          if (!subnet) return;
+          if (!neededRulesBySubnet[subnet].some(rule => ruleKey(rule) === ruleKey(neededRule))) {
+            neededRulesBySubnet[subnet].push(neededRule);
+          }
+        });
+      });
+
+      Object.entries(neededRulesBySubnet).forEach(([subnet, neededRules]) => {
+        neededRules.forEach(neededRule => {
+          const found = ruleSets[subnet]?.some(rule => ruleKey(rule) === ruleKey(neededRule));
+          if (!found) {
+            missing.push(`Firewall ${subnet}: ${neededRule.action} ${neededRule.proto} port ${neededRule.port} from ${neededRule.src} to ${neededRule.dst}`);
+          }
+        });
+
+        const actualRules = ruleSets[subnet] || [];
+        const countedKeys = new Set();
+
+        actualRules.forEach(rule => {
+          const key = ruleKey(rule);
+          if (countedKeys.has(key)) return;
+          countedKeys.add(key);
+
+          const count = actualRules.filter(actualRule => ruleKey(actualRule) === key).length;
+          const ruleDescription =
+            `Firewall ${subnet}: ${rule.action} ${rule.proto} port ${rule.port} from ${rule.src} to ${rule.dst}`;
+
+          if (count > 1) {
+            duplicates.push(`${ruleDescription} (configured ${count} times)`);
+          } else if (!neededRules.some(neededRule => ruleKey(neededRule) === key)) {
+            unexpected.push(ruleDescription);
+          }
+        });
+      });
+
+      if (missing.length === 0 && unexpected.length === 0 && duplicates.length === 0) {
+        openModal(true, 'Configuration Correct', 'All required firewall rules are configured successfully. Continue to your next scenario.', [
+          { label: 'Next scenario', action: advanceScenario, primary: true }
+        ]);
+      } else {
+        const feedback = [
+          missing.length ? `Missing rule(s): ${missing.join('; ')}` : '',
+          unexpected.length ? `Unexpected or misconfigured rule(s): ${unexpected.join('; ')}` : '',
+          duplicates.length ? `Duplicate rule(s): ${duplicates.join('; ')}` : ''
+        ].filter(Boolean).join('. ');
+        openModal(false, 'Configuration Incomplete', feedback, [
+          { label: 'Return to lab' }
+        ]);
+      }
+    }
+
+    function chooseScenarios(exclude = []) {
+      const available = questions.filter(question => !exclude.includes(question));
+      const pool = available.length >= 2 ? available : questions;
+      return [...pool].sort(() => Math.random() - 0.5).slice(0, 2);
+    }
+
+    function setScenario(scenarios) {
+      selectedScenarios = scenarios;
+      document.getElementById('scenarioText').textContent =
+        selectedScenarios.map(question => question.desc).join(' AND ');
+      document.querySelector('.scenario-label strong').textContent =
+        String(scenarioNumber).padStart(2, '0');
+    }
+
+    function advanceScenario() {
+      scenarioNumber++;
+      setScenario(chooseScenarios(selectedScenarios));
+      Object.keys(ruleSets).forEach(subnet => { ruleSets[subnet] = []; });
+      copiedRule = null;
+      document.getElementById('pasteRule').disabled = true;
+      document.getElementById('copyStatus').textContent = 'Copy a rule to paste it to another firewall.';
+      activeFirewall = null;
+      cancelRuleEdit();
+      document.getElementById('firewallSelect').selectedIndex = 0;
+      document.getElementById('selectedFirewall').textContent = 'Select a firewall';
+      document.getElementById('rulesDrawer').classList.remove('open');
+      document.querySelectorAll('.firewall-node').forEach(node => node.classList.remove('active'));
+    }
+  </script>
+</body>
+</html>
