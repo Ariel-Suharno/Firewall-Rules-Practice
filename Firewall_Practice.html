@@ -552,6 +552,22 @@
       line-height: 1.55;
     }
 
+    #answerDetails {
+      margin-top: 16px;
+      color: #596272;
+    }
+
+    #answerDetails summary {
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #answerDetails p {
+      margin: 10px 0 0;
+      line-height: 1.55;
+    }
+
     .modal-actions {
       display: flex;
       gap: 8px;
@@ -781,6 +797,10 @@
         <div class="modal-eyebrow">Submission Results</div>
         <h2 id="modalTitle">Result</h2>
         <p id="feedback"></p>
+        <details id="answerDetails">
+          <summary>Show answer details</summary>
+          <p id="answerDetailsText"></p>
+        </details>
       </div>
       <div class="modal-actions">
         <div id="modalActions"></div>
@@ -985,7 +1005,12 @@
 
     function openModal(success, title, message, actions = [{ label: 'Close' }]) {
       document.getElementById('modalTitle').textContent = title;
-      document.getElementById('feedback').textContent = message;
+      const feedback = document.getElementById('feedback');
+      const answerDetails = document.getElementById('answerDetails');
+      feedback.textContent = success ? message : 'Your configuration does not match the expected rules.';
+      document.getElementById('answerDetailsText').textContent = success ? '' : message;
+      answerDetails.hidden = success;
+      answerDetails.open = false;
       document.getElementById('modalResult').className =
         'modal-result' + (success ? ' success' : '');
       const modalActions = document.getElementById('modalActions');
@@ -1015,6 +1040,11 @@
 
     function checkAnswer() {
       const missing = [];
+      const unexpected = [];
+      const duplicates = [];
+      const neededRulesBySubnet = { A: [], B: [], C: [], D: [] };
+      const ruleKey = rule =>
+        `${rule.src}|${rule.dst}|${rule.proto}|${rule.port}|${rule.action}`;
 
       selectedScenarios.forEach(scenario => {
         const neededRule = {
@@ -1029,27 +1059,53 @@
         const dstSubnet = Object.entries(devices).find(([, ips]) => ips.includes(scenario.to))?.[0];
 
         [srcSubnet, dstSubnet].forEach(subnet => {
-          const found = ruleSets[subnet]?.some(rule =>
-            rule.src === neededRule.src &&
-            rule.dst === neededRule.dst &&
-            rule.proto === neededRule.proto &&
-            rule.port === neededRule.port &&
-            rule.action === neededRule.action
-          );
-          if (!found) {
-            missing.push(`Firewall ${subnet}: ${neededRule.action} ${neededRule.proto} port ${neededRule.port} from ${neededRule.src} to ${neededRule.dst}`);
+          if (!subnet) return;
+          if (!neededRulesBySubnet[subnet].some(rule => ruleKey(rule) === ruleKey(neededRule))) {
+            neededRulesBySubnet[subnet].push(neededRule);
           }
         });
       });
 
-      if (missing.length === 0) {
+      Object.entries(neededRulesBySubnet).forEach(([subnet, neededRules]) => {
+        neededRules.forEach(neededRule => {
+          const found = ruleSets[subnet]?.some(rule => ruleKey(rule) === ruleKey(neededRule));
+          if (!found) {
+            missing.push(`Firewall ${subnet}: ${neededRule.action} ${neededRule.proto} port ${neededRule.port} from ${neededRule.src} to ${neededRule.dst}`);
+          }
+        });
+
+        const actualRules = ruleSets[subnet] || [];
+        const countedKeys = new Set();
+
+        actualRules.forEach(rule => {
+          const key = ruleKey(rule);
+          if (countedKeys.has(key)) return;
+          countedKeys.add(key);
+
+          const count = actualRules.filter(actualRule => ruleKey(actualRule) === key).length;
+          const ruleDescription =
+            `Firewall ${subnet}: ${rule.action} ${rule.proto} port ${rule.port} from ${rule.src} to ${rule.dst}`;
+
+          if (count > 1) {
+            duplicates.push(`${ruleDescription} (configured ${count} times)`);
+          } else if (!neededRules.some(neededRule => ruleKey(neededRule) === key)) {
+            unexpected.push(ruleDescription);
+          }
+        });
+      });
+
+      if (missing.length === 0 && unexpected.length === 0 && duplicates.length === 0) {
         openModal(true, 'Configuration Correct', 'All required firewall rules are configured successfully. Continue to your next scenario.', [
           { label: 'Next scenario', action: advanceScenario, primary: true }
         ]);
       } else {
-        openModal(false, 'Configuration Incomplete', `Missing rule(s): ${missing.join('; ')}`, [
-          { label: 'Return to lab' },
-          { label: 'Different scenario', action: advanceScenario, primary: true }
+        const feedback = [
+          missing.length ? `Missing rule(s): ${missing.join('; ')}` : '',
+          unexpected.length ? `Unexpected or misconfigured rule(s): ${unexpected.join('; ')}` : '',
+          duplicates.length ? `Duplicate rule(s): ${duplicates.join('; ')}` : ''
+        ].filter(Boolean).join('. ');
+        openModal(false, 'Configuration Incomplete', feedback, [
+          { label: 'Return to lab' }
         ]);
       }
     }
